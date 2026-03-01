@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyServe AI · Solar Drone Delivery</title>
+  <!-- Bootstrap 5 + Icons + Chart.js -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts (Inter) -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body {
+      background: #f4f7fc;
+      transition: background 0.3s, color 0.3s;
+      scroll-behavior: smooth;
+    }
+    body.dark {
+      background: #0b0e14;
+      color: #eef2f6;
+    }
+    /* glassmorphism */
+    .glass {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    }
+    .dark .glass {
+      background: rgba(20, 30, 40, 0.5);
+      border-color: rgba(255,255,255,0.05);
+    }
+    .btn-gradient {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      color: white;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+    }
+    .btn-gradient:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(102,126,234,0.5);
+      color: white;
+    }
+    .navbar {
+      backdrop-filter: blur(12px);
+      background: rgba(255,255,255,0.7) !important;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .dark .navbar {
+      background: rgba(10,20,30,0.8) !important;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .navbar-brand i { color: #667eea; margin-right: 6px; }
+    .drone-animate {
+      animation: hover 3s infinite ease-in-out;
+      display: inline-block;
+      font-size: 4rem;
+      line-height: 1;
+    }
+    @keyframes hover {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-15px); }
+      100% { transform: translateY(0); }
+    }
+    .counter-number {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-card {
+      padding: 1.5rem;
+      border-radius: 24px;
+      text-align: center;
+    }
+    .progress-bar-custom {
+      height: 10px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.1);
+    }
+    .progress-fill {
+      height: 10px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #48c6ef, #6f86d6);
+    }
+    .badge-status {
+      padding: 6px 12px;
+      border-radius: 50px;
+      font-weight: 500;
+    }
+    .toast-container { z-index: 1100; }
+    .chart-container { position: relative; height: 200px; width: 100%; }
+    /* mobile adjustments */
+    @media (max-width: 768px) {
+      h2 { font-size: 1.8rem; }
+      .drone-animate { font-size: 3rem; }
+    }
+    /* logs panel */
+    .log-panel {
+      background: #1e1e2f;
+      color: #0f0;
+      font-family: monospace;
+      height: 150px;
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 16px;
+    }
+    .dark .log-panel { background: #000; }
+  </style>
+</head>
+<body>
+  <!-- STICKY NAVBAR -->
+  <nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="#"><i class="bi bi-brightness-alt-high-fill"></i>SkyServe AI</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMain">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#hero">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" href="#book">Book delivery</a></li>
+          <li class="nav-item"><a class="nav-link" href="#live">Live dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="#fleet">Fleet</a></li>
+          <li class="nav-item"><a class="nav-link" href="#analytics">Analytics</a></li>
+          <li class="nav-item"><a class="nav-link" href="#admin">Admin</a></li>
+        </ul>
+        <button class="btn btn-outline-secondary ms-2" id="themeToggle"><i class="bi bi-moon-fill"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO SECTION -->
+  <section id="hero" class="py-5">
+    <div class="container">
+      <div class="row align-items-center min-vh-50">
+        <div class="col-lg-6">
+          <div class="drone-animate"><i class="bi bi-drone"></i></div>
+          <h1 class="display-4 fw-bold mb-3">Solar‑Powered<br>Autonomous Delivery</h1>
+          <p class="lead mb-4">Zero‑emission drone logistics, powered by AI and the sun. Real‑time fleet intelligence.</p>
+          <a href="#book" class="btn btn-gradient btn-lg me-2"><i class="bi bi-send"></i> Book delivery</a>
+          <a href="#live" class="btn btn-outline-primary btn-lg">Live demo</a>
+        </div>
+        <div class="col-lg-6">
+          <div class="row mt-4 mt-lg-0">
+            <div class="col-4">
+              <div class="stat-card glass">
+                <div class="counter-number" id="statDeliveries" data-target="15420">0</div>
+                <p class="mb-0">Deliveries</p>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-card glass">
+                <div class="counter-number" id="statActive" data-target="8">0</div>
+                <p class="mb-0">Active drones</p>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="stat-card glass">
+                <div class="counter-number" id="statCarbon" data-target="3450">0</div>
+                <p class="mb-0">kg CO₂ saved</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS / SOLAR DOCK -->
+  <section id="how" class="py-5 bg-light bg-opacity-25">
+    <div class="container">
+      <h2 class="text-center mb-5 fw-bold">How it works <i class="bi bi-sun"></i></h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="glass p-4 text-center h-100">
+            <i class="bi bi-box-seam fs-1 text-primary"></i>
+            <h4 class="my-3">1. Order placed</h4>
+            <p>Tell us pickup, drop, weight, type. AI predicts route.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-4 text-center h-100">
+            <i class="bi bi-sun-fill fs-1 text-warning"></i>
+            <h4 class="my-3">2. Solar auto‑charge</h4>
+            <p>Drones land on solar docks, recharge wirelessly.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-4 text-center h-100">
+            <i class="bi bi-map fs-1 text-success"></i>
+            <h4 class="my-3">3. AI flight & return</h4>
+            <p>Optimized route, obstacle avoidance, emergency logic.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOK DELIVERY SECTION -->
+  <section id="book" class="py-5">
+    <div class="container">
+      <h2 class="fw-bold mb-4">📦 Book a delivery</h2>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="glass p-4">
+            <form id="deliveryForm">
+              <div class="mb-3">
+                <label class="form-label">Pickup location</label>
+                <input type="text" class="form-control" id="pickup" placeholder="e.g. 123 Main St" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Delivery location</label>
+                <input type="text" class="form-control" id="dropoff" placeholder="e.g. 456 Oak Ave" required>
+              </div>
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Weight (kg)</label>
+                  <input type="number" step="0.1" min="0.1" value="2.0" class="form-control" id="weight">
+                </div>
+                <div class="col-md-6 mb-3">
+                  <label class="form-label">Type</label>
+                  <select class="form-select" id="deliveryType">
+                    <option>Food</option>
+                    <option>Medicine</option>
+                    <option>Emergency</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="priority" checked>
+                <label class="form-check-label">Priority (faster)</label>
+              </div>
+              <button type="button" class="btn btn-gradient w-100" id="calcDelivery">🚀 Start AI delivery</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="glass p-4" id="deliveryResult" style="display: none;">
+            <h4>AI analysis</h4>
+            <div class="row">
+              <div class="col-6"><strong>Distance</strong> <span id="resDist">-</span> km</div>
+              <div class="col-6"><strong>Est. time</strong> <span id="resTime">-</span> min</div>
+              <div class="col-6"><strong>Battery use</strong> <span id="resBatt">-</span>%</div>
+              <div class="col-6"><strong>Cost</strong> $<span id="resCost">-</span></div>
+              <div class="col-6"><strong>Weather risk</strong> <span id="resRisk">-</span>%</div>
+              <div class="col-6"><strong>Safety</strong> <span id="resSafety">-</span></div>
+            </div>
+            <button class="btn btn-success mt-3 w-100" id="confirmOrder">Confirm & pay</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE DRONE DASHBOARD -->
+  <section id="live" class="py-5 bg-light bg-opacity-25">
+    <div class="container">
+      <h2 class="fw-bold mb-4">🛰️ Live drone dashboard</h2>
+      <div class="row g-4" id="liveDronesContainer">
+        <!-- filled by JS -->
+      </div>
+      <div class="text-center mt-3">
+        <button class="btn btn-warning" id="emergencyAll">⚠️ Emergency return all</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLEET MANAGEMENT -->
+  <section id="fleet" class="py-5">
+    <div class="container">
+      <h2 class="fw-bold mb-4">🚁 Fleet management</h2>
+      <div class="row g-4" id="fleetCardsContainer"></div>
+      <div class="mt-4 d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" id="simulateTask">➕ Auto-assign task</button>
+        <button class="btn btn-outline-warning" id="maintenanceCheck">🔧 Run maintenance</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI ANALYTICS (CHARTS) -->
+  <section id="analytics" class="py-5 bg-light bg-opacity-25">
+    <div class="container">
+      <h2 class="fw-bold mb-4">📊 AI analytics</h2>
+      <div class="row">
+        <div class="col-md-6 mb-4">
+          <div class="glass p-3">
+            <canvas id="deliveryChart"></canvas>
+          </div>
+        </div>
+        <div class="col-md-6 mb-4">
+          <div class="glass p-3">
+            <canvas id="peakChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-4">
+          <div class="glass p-3 text-center">
+            <h3><span id="carbonTotal">0</span> kg</h3>
+            <p>CO₂ saved</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-3 text-center">
+            <h3><span id="batteryEfficiency">92</span>%</h3>
+            <p>avg battery efficiency</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-3 text-center">
+            <h3><span id="alertCount">0</span></h3>
+            <p>maintenance alerts</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN PANEL -->
+  <section id="admin" class="py-5">
+    <div class="container">
+      <h2 class="fw-bold mb-4">🔒 Admin control</h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="glass p-4">
+            <h5>Add drone</h5>
+            <input type="text" class="form-control mb-2" id="droneName" placeholder="Drone ID">
+            <button class="btn btn-success w-100" id="addDroneBtn">Add</button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-4">
+            <h5>Remove drone</h5>
+            <input type="number" class="form-control mb-2" id="removeDroneId" placeholder="Drone #">
+            <button class="btn btn-danger w-100" id="removeDroneBtn">Remove</button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass p-4">
+            <h5>Weather severity</h5>
+            <input type="range" class="form-range" id="weatherRange" min="0" max="100" value="30">
+            <p>Current: <span id="weatherVal">30</span>%</p>
+            <button class="btn btn-warning w-100" id="noFlyToggle">No‑fly zone: OFF</button>
+          </div>
+        </div>
+      </div>
+      <div class="row mt-4">
+        <div class="col-12">
+          <div class="glass p-3">
+            <h5>System logs</h5>
+            <div class="log-panel" id="logPanel">[SYSTEM] initialized<br></div>
+            <button class="btn btn-secondary mt-2" id="resetFleet">Reset fleet data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-dark text-white py-4 mt-5">
+    <div class="container text-center">
+      <p class="mb-0">© 2026 SkyServe AI – Solar autonomous delivery</p>
+    </div>
+  </footer>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+  <!-- ALL JAVASCRIPT -->
+  <script>
+    (function() {
+      // ---------- GLOBAL STATE ----------
+      let drones = [
+        { id: 1, name: 'SKY-001', status: 'Idle', battery: 100, health: 100, missions: 0, lastMission: null },
+        { id: 2, name: 'SKY-002', status: 'Charging', battery: 45, health: 98, missions: 8, lastMission: '15 min ago' },
+        { id: 3, name: 'SKY-003', status: 'Delivering', battery: 60, health: 100, missions: 3, lastMission: '5 min ago' },
+        { id: 4, name: 'SKY-004', status: 'Idle', battery: 80, health: 95, missions: 12, lastMission: '2 hours ago' }
+      ];
+      let systemLogs = ['[SYSTEM] Fleet initialized'];
+      let weatherSeverity = 30; // %
+      let noFlyZoneActive = false;
+      let windSpeed = 12;
+      let totalDeliveries = 15420;
+      let carbonSaved = 3450;
+
+      // DOM elements
+      const toastContainer = document.querySelector('.toast-container');
+      const logPanel = document.getElementById('logPanel');
+
+      // Helper: toast
+      function showToast(msg, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type} border-0 show`;
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+        toastContainer.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+      }
+
+      function addLog(msg) {
+        systemLogs.push(`[${new Date().toLocaleTimeString()}] ${msg}`);
+        if (logPanel) logPanel.innerHTML = systemLogs.slice(-10).join('<br>') + '<br>';
+      }
+
+      // ---------- COUNTER ANIMATION ----------
+      function animateCounters() {
+        document.querySelectorAll('.counter-number').forEach(el => {
+          const target = parseInt(el.dataset.target);
+          let current = 0;
+          const inc = target / 50;
+          const timer = setInterval(() => {
+            current += inc;
+            if (current >= target) {
+              el.innerText = target;
+              clearInterval(timer);
+            } else {
+              el.innerText = Math.floor(current);
+            }
+          }, 20);
+        });
+      }
+
+      // ---------- RENDER FLEET CARDS (fleet section) ----------
+      function renderFleet() {
+        const container = document.getElementById('fleetCardsContainer');
+        if (!container) return;
+        let html = '';
+        drones.forEach(d => {
+          let badgeClass = 'secondary';
+          if (d.status === 'Delivering') badgeClass = 'primary';
+          else if (d.status === 'Charging') badgeClass = 'warning';
+          else if (d.status === 'Maintenance') badgeClass = 'danger';
+          else if (d.status === 'Idle') badgeClass = 'success';
+          html += `<div class="col-md-3">
+            <div class="glass p-3 h-100">
+              <h5>${d.name} <span class="badge bg-${badgeClass}">${d.status}</span></h5>
+              <p>🔋 Battery ${d.battery}% <div class="progress progress-bar-custom"><div class="progress-fill" style="width:${d.battery}%"></div></div></p>
+              <p>❤️ Health ${d.health}%</p>
+              <p>📦 Missions ${d.missions}</p>
+              <p>⏱️ Last: ${d.lastMission || 'never'}</p>
+            </div>
+          </div>`;
+        });
+        container.innerHTML = html;
+      }
+
+      // ---------- RENDER LIVE DASHBOARD ----------
+      function renderLiveDashboard() {
+        const container = document.getElementById('liveDronesContainer');
+        if (!container) return;
+        let html = '';
+        drones.slice(0, 3).forEach(d => {  // show 3 drones live
+          const obstacle = Math.random() > 0.7 ? '⚠️ Bird' : 'None';
+          const eta = d.status === 'Delivering' ? Math.floor(Math.random() * 10 + 2) + ' min' : '—';
+          html += `<div class="col-md-4">
+            <div class="glass p-3">
+              <div class="d-flex justify-content-between"><h5>${d.name}</h5> <span class="badge bg-${d.status === 'Delivering'?'primary':'secondary'}">${d.status}</span></div>
+              <p>🔋 Battery <span class="live-batt" data-id="${d.id}">${d.battery}</span>%</p>
+              <div class="progress progress-bar-custom"><div class="progress-fill" style="width:${d.battery}%"></div></div>
+              <p>☀️ Solar charge: ${Math.floor(Math.random() * 40 + 20)}W</p>
+              <p>💨 Wind: ${windSpeed} km/h</p>
+              <p>⏱️ ETA: ${eta}</p>
+              <p>🚧 Obstacle: ${obstacle}</p>
+              <button class="btn btn-sm btn-danger emergency-one" data-id="${d.id}">Return</button>
+            </div>
+          </div>`;
+        });
+        container.innerHTML = html;
+        document.querySelectorAll('.emergency-one').forEach(btn => {
+          btn.addEventListener('click', e => {
+            const id = parseInt(e.target.dataset.id);
+            emergencyReturn(id);
+          });
+        });
+      }
+
+      // ---------- SIMULATION: update battery, random events ----------
+      function liveUpdate() {
+        drones = drones.map(d => {
+          if (d.status === 'Delivering') {
+            d.battery = Math.max(0, d.battery - Math.floor(Math.random() * 3 + 1));
+            if (d.battery < 20 && d.status !== 'Returning') {
+              d.status = 'Returning';
+              addLog(`${d.name} battery low, auto-return`);
+              showToast(`${d.name} returning (low battery)`, 'warning');
+            }
+          } else if (d.status === 'Charging') {
+            d.battery = Math.min(100, d.battery + Math.floor(Math.random() * 5 + 2));
+          }
+          // random obstacle event
+          if (d.status === 'Delivering' && Math.random() < 0.1) {
+            showToast(`${d.name} obstacle – rerouting`, 'warning');
+            addLog(`${d.name} obstacle evaded`);
+          }
+          return d;
+        });
+        // update global stats
+        document.getElementById('statActive').innerText = drones.filter(d => d.status === 'Delivering').length;
+        renderLiveDashboard();
+        renderFleet();
+      }
+
+      // emergency return one drone
+      function emergencyReturn(id) {
+        drones = drones.map(d => d.id === id ? {...d, status: 'Returning', battery: d.battery} : d);
+        addLog(`Emergency return drone ${id}`);
+        showToast(`Drone ${id} returning`, 'danger');
+        renderLiveDashboard(); renderFleet();
+      }
+
+      // emergency all
+      document.getElementById('emergencyAll')?.addEventListener('click', ()=>{
+        drones = drones.map(d => ({...d, status: 'Returning'}));
+        addLog('EMERGENCY RETURN ALL');
+        showToast('All drones returning', 'danger');
+        renderLiveDashboard(); renderFleet();
+      });
+
+      // ---------- BOOK DELIVERY SIMULATION ----------
+      document.getElementById('calcDelivery')?.addEventListener('click', ()=>{
+        const pickup = document.getElementById('pickup').value;
+        const drop = document.getElementById('dropoff').value;
+        const weight = parseFloat(document.getElementById('weight').value);
+        const type = document.getElementById('deliveryType').value;
+        const priority = document.getElementById('priority').checked;
+        if (!pickup || !drop || weight<0.1) { showToast('Fill all fields', 'danger'); return; }
+
+        const distance = (Math.random() * 3 + 2).toFixed(1); // 2-5 km
+        const baseTime = distance * (priority ? 1.5 : 2.5);
+        const weatherFactor = weatherSeverity / 100;
+        const time = (baseTime * (1 + weatherFactor*0.5)).toFixed(1);
+        const batteryUse = Math.min(100, Math.ceil(distance * 8 + weight * 5));
+        const cost = (distance * 1.2 + weight * 0.9).toFixed(2);
+        const risk = Math.min(99, Math.floor(weatherSeverity * 0.7 + Math.random()*10));
+        const safety = risk < 40 ? '✅ Safe' : (risk<70?'⚠️ Moderate':'🔴 Risky');
+
+        document.getElementById('resDist').innerText = distance;
+        document.getElementById('resTime').innerText = time;
+        document.getElementById('resBatt').innerText = batteryUse;
+        document.getElementById('resCost').innerText = cost;
+        document.getElementById('resRisk').innerText = risk;
+        document.getElementById('resSafety').innerText = safety;
+        document.getElementById('deliveryResult').style.display = 'block';
+      });
+
+      document.getElementById('confirmOrder')?.addEventListener('click', ()=>{
+        totalDeliveries++;
+        carbonSaved += Math.floor(Math.random()*3+1);
+        document.getElementById('statDeliveries').innerText = totalDeliveries;
+        document.getElementById('statCarbon').innerText = carbonSaved;
+        showToast('Order confirmed! Drone dispatched', 'success');
+        addLog('New delivery order confirmed');
+        // assign to idle drone
+        const idleDrone = drones.find(d => d.status === 'Idle');
+        if (idleDrone) {
+          idleDrone.status = 'Delivering';
+          idleDrone.missions++;
+          idleDrone.lastMission = 'just now';
+          if (idleDrone.missions % 5 === 0) {
+            idleDrone.health = Math.max(50, idleDrone.health - 5);
+            addLog(`⚠️ ${idleDrone.name} health dropped to ${idleDrone.health}`);
+          }
+        }
+        renderFleet(); renderLiveDashboard();
+      });
+
+      // ---------- ADMIN ACTIONS ----------
+      document.getElementById('addDroneBtn')?.addEventListener('click', ()=>{
+        const name = document.getElementById('droneName').value.trim();
+        if (!name) { showToast('Enter drone name', 'warning'); return; }
+        const newId = drones.length ? Math.max(...drones.map(d=>d.id)) + 1 : 5;
+        drones.push({ id: newId, name, status: 'Idle', battery: 100, health: 100, missions:0, lastMission: null });
+        addLog(`Drone ${name} added`);
+        showToast('Drone added', 'success');
+        renderFleet(); renderLiveDashboard();
+      });
+
+      document.getElementById('removeDroneBtn')?.addEventListener('click', ()=>{
+        const id = parseInt(document.getElementById('removeDroneId').value);
+        if (!id) return;
+        drones = drones.filter(d => d.id !== id);
+        addLog(`Drone ${id} removed`);
+        showToast('Drone removed', 'warning');
+        renderFleet(); renderLiveDashboard();
+      });
+
+      document.getElementById('weatherRange')?.addEventListener('input', e=>{
+        weatherSeverity = e.target.value;
+        document.getElementById('weatherVal').innerText = weatherSeverity;
+      });
+
+      let noFly = false;
+      document.getElementById('noFlyToggle')?.addEventListener('click', e=>{
+        noFly = !noFly;
+        e.target.innerText = `No‑fly zone: ${noFly?'ON':'OFF'}`;
+        showToast(`No-fly zone ${noFly?'activated':'deactivated'}`, 'info');
+        addLog(`No-fly zone ${noFly}`);
+      });
+
+      document.getElementById('resetFleet')?.addEventListener('click', ()=>{
+        drones = [
+          { id: 1, name: 'SKY-001', status: 'Idle', battery: 100, health: 100, missions: 0, lastMission: null },
+          { id: 2, name: 'SKY-002', status: 'Charging', battery: 45, health: 98, missions: 8, lastMission: '15 min ago' },
+          { id: 3, name: 'SKY-003', status: 'Delivering', battery: 60, health: 100, missions: 3, lastMission: '5 min ago' },
+          { id: 4, name: 'SKY-004', status: 'Idle', battery: 80, health: 95, missions: 12, lastMission: '2 hours ago' }
+        ];
+        totalDeliveries = 15420; carbonSaved = 3450;
+        addLog('Fleet reset to default');
+        showToast('Fleet reset', 'primary');
+        renderFleet(); renderLiveDashboard();
+      });
+
+      // auto task assignment
+      document.getElementById('simulateTask')?.addEventListener('click', ()=>{
+        const available = drones.filter(d => d.status === 'Idle' && d.battery > 20);
+        if (available.length) {
+          const chosen = available.reduce((a,b)=> a.battery > b.battery ? a : b);
+          chosen.status = 'Delivering';
+          chosen.missions++;
+          if (chosen.missions % 5 === 0) { chosen.health = Math.max(50, chosen.health - 5); }
+          addLog(`Task auto-assigned to ${chosen.name}`);
+          showToast(`Task → ${chosen.name}`, 'success');
+        } else {
+          showToast('No idle drone', 'warning');
+        }
+        renderFleet(); renderLiveDashboard();
+      });
+
+      document.getElementById('maintenanceCheck')?.addEventListener('click', ()=>{
+        drones = drones.map(d => {
+          if (d.health < 60) d.status = 'Maintenance';
+          return d;
+        });
+        addLog('Maintenance check done');
+        showToast('Maintenance status updated', 'info');
+        renderFleet();
+      });
+
+      // ---------- CHARTS ----------
+      let deliveryChart, peakChart;
+      function initCharts() {
+        const ctx1 = document.getElementById('deliveryChart').getContext('2d');
+        deliveryChart = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+            datasets: [{
+              label: 'Deliveries',
+              data: [65,75,80,95,110,150,130],
+              backgroundColor: 'rgba(102,126,234,0.5)'
+            }]
+          }
+        });
+        const ctx2 = document.getElementById('peakChart').getContext('2d');
+        peakChart = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: ['0-4','4-8','8-12','12-16','16-20','20-24'],
+            datasets: [{
+              label: 'Peak hours',
+              data: [20,35,80,120,145,70],
+              borderColor: '#764ba2'
+            }]
+          }
+        });
+      }
+
+      // update analytics numbers
+      function updateAnalytics() {
+        document.getElementById('carbonTotal').innerText = carbonSaved;
+        const avgBatt = Math.round(drones.reduce((acc,d)=>acc+d.battery,0)/drones.length);
+        document.getElementById('batteryEfficiency').innerText = avgBatt;
+        document.getElementById('alertCount').innerText = drones.filter(d=>d.health<70).length;
+      }
+
+      // ---------- DARK MODE ----------
+      document.getElementById('themeToggle').addEventListener('click', (e)=>{
+        document.body.classList.toggle('dark');
+        const icon = e.currentTarget.querySelector('i');
+        icon.classList.toggle('bi-moon-fill');
+        icon.classList.toggle('bi-sun-fill');
+      });
+
+      // ---------- INIT & INTERVALS ----------
+      window.addEventListener('load', ()=>{
+        animateCounters();
+        renderFleet();
+        renderLiveDashboard();
+        initCharts();
+        updateAnalytics();
+        setInterval(() => {
+          windSpeed = Math.floor(Math.random() * 20 + 5);
+          liveUpdate();
+          updateAnalytics();
+        }, 4000);
+      });
+
+    })();
+  </script>
+</body>
+</html>
